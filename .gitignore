@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+# Node
+node_modules/
+.next/
+# Env and secrets
+.env
+.env.*
+!.env.example
+# Windows bot build output
+apps/windows-bot/build/
+apps/windows-bot/dist/
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+next-env.d.ts

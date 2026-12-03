@@ -1,0 +1,47 @@
+# Local development stack: docker compose -f infra/docker-compose.yml up --build
+name: relaychat
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: relaychat
+      POSTGRES_PASSWORD: relaychat
+      POSTGRES_DB: relaychat
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U relaychat"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+
+  backend:
+    build: ../backend
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      RELAYCHAT_DATABASE_URL: postgresql+psycopg://relaychat:relaychat@postgres:5432/relaychat
+      RELAYCHAT_REDIS_URL: redis://redis:6379/0
+    ports: ["8000:8000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+
+  worker:
+    build: ../backend
+    command: celery -A workers.celery_app worker --loglevel=info
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      RELAYCHAT_DATABASE_URL: postgresql+psycopg://relaychat:relaychat@postgres:5432/relaychat
+      RELAYCHAT_REDIS_URL: redis://redis:6379/0
+    depends_on: [postgres, redis]
+
+volumes:
+  pgdata:
